@@ -1,0 +1,4 @@
+$kind: collection
+name: Pulse practice API checks
+variables:
+  base_url: 'http://127.0.0.1:4100'

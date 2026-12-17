@@ -1,0 +1,112 @@
+[
+  {
+    "name": "Working API",
+    "url": "http://127.0.0.1:4100/api/healthy",
+    "method": "GET",
+    "headers": [],
+    "body": "",
+    "intervalSec": 60,
+    "timeoutMs": 10000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  },
+  {
+    "name": "Slow API",
+    "url": "http://127.0.0.1:4100/api/slow",
+    "method": "GET",
+    "headers": [],
+    "body": "",
+    "intervalSec": 60,
+    "timeoutMs": 10000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  },
+  {
+    "name": "Broken API",
+    "url": "http://127.0.0.1:4100/api/down",
+    "method": "GET",
+    "headers": [],
+    "body": "",
+    "intervalSec": 60,
+    "timeoutMs": 10000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  },
+  {
+    "name": "Wrong content",
+    "url": "http://127.0.0.1:4100/api/wrong-body",
+    "method": "GET",
+    "headers": [],
+    "body": "",
+    "intervalSec": 60,
+    "timeoutMs": 10000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  },
+  {
+    "name": "Timeout API",
+    "url": "http://127.0.0.1:4100/api/timeout",
+    "method": "GET",
+    "headers": [],
+    "body": "",
+    "intervalSec": 60,
+    "timeoutMs": 5000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  },
+  {
+    "name": "My switchable API",
+    "url": "http://127.0.0.1:4100/api/switchable",
+    "method": "GET",
+    "headers": [],
+    "body": "",
+    "intervalSec": 60,
+    "timeoutMs": 10000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  },
+  {
+    "name": "Echo API",
+    "url": "http://127.0.0.1:4100/api/echo",
+    "method": "POST",
+    "headers": [
+      {
+        "key": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": "{\"message\":\"Hello from Pulse\"}",
+    "intervalSec": 60,
+    "timeoutMs": 10000,
+    "rules": {
+      "expectedStatus": "200",
+      "maxResponseMs": 1000,
+      "bodyContains": "\"status\":\"ok\"",
+      "failuresToOpen": 1
+    }
+  }
+]

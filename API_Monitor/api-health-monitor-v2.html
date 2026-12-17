@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse – API Health Monitor</title>
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--border:#e6e8ef;--text:#111827;--muted:#6b7280;--soft:#f3f4f8;
+  --accent:#4f46e5;--accent-soft:#eef0ff;--green:#16a34a;--green-soft:#e8f7ee;--red:#dc2626;--red-soft:#fdecec;--amber:#d97706;--amber-soft:#fff4e0;--gray:#9ca3af;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;min-height:100vh}
+button{font-family:inherit}
+/* sidebar */
+.side{width:232px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:4px 8px 18px}
+.brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#7c3aed);display:grid;place-items:center;color:#fff;font-style:normal}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#4b5563;text-decoration:none;font-weight:500;cursor:pointer;margin-bottom:2px}
+.nav a:hover{background:var(--soft)}
+.nav a.on{background:var(--accent-soft);color:var(--accent)}
+.nav .cnt{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:600}
+.sec-label{font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin:18px 10px 6px}
+.user{margin-top:auto;display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#c7d2fe;color:#3730a3;display:grid;place-items:center;font-weight:700;font-size:13px}
+.user small{display:block;color:var(--muted);font-size:12px}
+/* main */
+.main{flex:1;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.top h1{font-size:19px;font-weight:700}
+.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.live{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-right:14px}
+.live b{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+.content{padding:24px 28px;max-width:1280px}
+.btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;box-shadow:var(--shadow)}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:#4338ca}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+.pad{padding:18px 20px}
+.h{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.h small{font-weight:500;color:var(--muted);font-size:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.grid2e{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:1000px){.grid4{grid-template-columns:repeat(2,1fr)}.grid2,.grid2e{grid-template-columns:1fr}.side{display:none}}
+.kpi .l{color:var(--muted);font-size:12.5px;font-weight:500}
+.kpi .v{font-size:27px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em}
+.kpi .d{font-size:12px;color:var(--muted)}
+.kpi .d.g{color:var(--green)}.kpi .d.r{color:var(--red)}
+/* status */
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.dot.up{background:var(--green)}.dot.down{background:var(--red);box-shadow:0 0 0 3px var(--red-soft)}.dot.warn{background:var(--amber)}.dot.paused{background:var(--gray)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.up{background:var(--green-soft);color:var(--green)}.pill.down{background:var(--red-soft);color:var(--red)}.pill.warn{background:var(--amber-soft);color:var(--amber)}.pill.paused{background:var(--soft);color:var(--muted)}.pill.open{background:var(--red-soft);color:var(--red)}.pill.resolved{background:var(--green-soft);color:var(--green)}
+.method{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--soft);color:#374151;font-family:ui-monospace,Menlo,monospace}
+.method.POST{background:#e0f2fe;color:#0369a1}.method.PUT{background:#fef3c7;color:#92400e}.method.DELETE{background:#fee2e2;color:#991b1b}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:10px 16px;border-bottom:1px solid var(--border);background:#fafbfd;white-space:nowrap}
+td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#fafbff}
+.nm{font-weight:600}.url{color:var(--muted);font-size:12.5px;margin-top:2px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mut{color:var(--muted)}
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.search{flex:1;min-width:200px;max-width:340px;position:relative}
+.search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;background:#fff}
+.search:before{content:"⌕";position:absolute;left:12px;top:7px;color:var(--gray);font-size:16px}
+input,select,textarea{font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid #c7d2fe;border-color:var(--accent)}
+.chips{display:flex;gap:6px}
+.chip{border:1px solid var(--border);background:#fff;border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:600;color:#4b5563;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* detail */
+.back{color:var(--muted);font-size:13px;cursor:pointer;margin-bottom:10px;display:inline-block}
+.back:hover{color:var(--text)}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.dh h2{font-size:22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dh .u{color:var(--muted);margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:inline-flex;background:var(--soft);border-radius:8px;padding:3px}
+.tabs button{border:0;background:none;padding:4px 11px;font-size:12px;font-weight:600;color:var(--muted);border-radius:6px;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--text);box-shadow:var(--shadow)}
+.chart{position:relative;height:250px}
+.chart svg{width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:#111827;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;display:none;white-space:nowrap;transform:translate(-50%,-110%)}
+.bars{display:flex;gap:2px;height:36px}
+.bars span{flex:1;border-radius:3px;background:var(--green)}
+.bars span.d{background:var(--red)}.bars span.w{background:#f59e0b}
+.bars span:hover{filter:brightness(.85)}
+.legend{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px}
+.cfg{display:grid;grid-template-columns:130px 1fr;gap:9px 12px;font-size:13px}
+.cfg dt{color:var(--muted)}
+.cfg code,.code{background:var(--soft);padding:2px 7px;border-radius:5px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.rule{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rule:last-child{border-bottom:0}
+.rule .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.ic.ok{background:var(--green-soft);color:var(--green)}.ic.bad{background:var(--red-soft);color:var(--red)}.ic.mid{background:var(--amber-soft);color:var(--amber)}
+.rule small{display:block;color:var(--muted);margin-top:1px}
+.errrow{display:flex;align-items:center;gap:10px;font-size:13px;margin:10px 0}
+.errrow span:first-child{width:130px}.errrow .bar{flex:1;height:8px;background:var(--soft);border-radius:5px;overflow:hidden}.errrow .bar b{display:block;height:100%;background:var(--red);border-radius:5px}.errrow span:last-child{width:26px;text-align:right;color:var(--muted)}
+.banner{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:12px;margin-bottom:16px;border:1px solid}
+.banner.down{background:var(--red-soft);border-color:#f9c6c6;color:#991b1b}
+.banner.warn{background:var(--amber-soft);border-color:#f6dcae;color:#92400e}
+.banner.up{background:var(--green-soft);border-color:#bfe8cd;color:#166534}
+.banner b{font-weight:700}
+.feed .it{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.feed .it:last-child{border-bottom:0}
+.feed .it small{color:var(--muted);display:block;margin-top:2px}
+/* drawer */
+.ov{position:fixed;inset:0;background:rgba(17,24,39,.4);display:none;z-index:20}
+.ov.show{display:block}
+.drawer{position:fixed;top:0;right:-560px;width:540px;max-width:100vw;height:100vh;background:#fff;z-index:21;transition:right .25s;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
+.drawer.show{right:0}
+.dr-h{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.dr-h h3{font-size:17px}
+.dr-b{padding:20px 24px;overflow:auto;flex:1}
+.dr-f{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;background:#fafbfd}
+.fs{margin-bottom:22px}
+.fs h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.f label span{font-weight:400;color:var(--muted)}
+.f input,.f select,.f textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;background:#fff}
+.f textarea{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;height:76px;resize:vertical}
+.f .err{color:var(--red);font-size:12px;margin-top:4px;display:none}
+.f .help{color:var(--muted);font-size:12px;margin-top:4px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.r3{display:grid;grid-template-columns:110px 1fr;gap:10px}
+.kv{display:grid;grid-template-columns:1fr 1fr 28px;gap:8px;margin-bottom:8px}
+.kv input{padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px}
+.kv button{border:0;background:none;color:var(--gray);cursor:pointer;font-size:16px}
+.link{color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;background:none;border:0}
+.test{background:var(--soft);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:13px;display:none}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.sw{width:36px;height:20px;border-radius:99px;background:#d1d5db;position:relative;cursor:pointer;flex:none}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s}
+.sw.on{background:var(--accent)}.sw.on:after{left:18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#111827;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;z-index:50;transition:.3s;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.demo{background:#eef0ff;color:#3730a3;font-size:12px;text-align:center;padding:6px}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand"><i>◉</i> Pulse</div>
+  <nav class="nav">
+    <a data-v="overview" class="on" onclick="go('overview')">▦ &nbsp;Overview</a>
+    <a data-v="monitors" onclick="go('monitors')">◎ &nbsp;Monitors</a>
+    <a data-v="incidents" onclick="go('incidents')">⚠ &nbsp;Incidents <span class="cnt" id="navCnt">1</span></a>
+    <a data-v="settings" onclick="go('settings')">⚙ &nbsp;Settings</a>
+  </nav>
+  <div class="sec-label">Quick tip</div>
+  <div style="font-size:12.5px;color:var(--muted);padding:0 10px;line-height:1.5">Any HTTP endpoint works. Define what "healthy" means per monitor — status codes, speed, and response content.</div>
+  <div class="user"><div class="avatar">AK</div><div><b>Akash</b><small>Free plan</small></div></div>
+</aside>
+
+<div class="main">
+  <div class="demo">UI mockup with sample data — final app: React + Express + MongoDB</div>
+  <div class="top">
+    <div><h1 id="title">Overview</h1><div class="sub" id="subtitle"></div></div>
+    <div style="display:flex;align-items:center">
+      <span class="live"><b></b> Live · refreshes every 30s</span>
+      <button class="btn pri" onclick="openDrawer()">+ New monitor</button>
+    </div>
+  </div>
+  <div class="content" id="view"></div>
+</div>
+
+<div class="ov" id="ov" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="dr-h"><h3>New monitor</h3><button class="btn sm" onclick="closeDrawer()">✕</button></div>
+  <div class="dr-b">
+    <div class="fs">
+      <h5>Endpoint</h5>
+      <div class="f"><label>Name</label><input id="n-name" placeholder="e.g. Products API"></div>
+      <div class="r3">
+        <div class="f"><label>Method</label><select id="n-method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option><option>HEAD</option></select></div>
+        <div class="f"><label>URL</label><input id="n-url" placeholder="https://api.example.com/health"></div>
+      </div>
+      <div class="f" style="margin-top:-6px"><div class="err" id="n-err">Enter a valid public http(s) URL — localhost and private IPs are blocked.</div></div>
+      <div class="r2">
+        <div class="f"><label>Check every</label><select id="n-int"><option>1 minute</option><option selected>5 minutes</option><option>15 minutes</option><option>30 minutes</option><option>1 hour</option></select></div>
+        <div class="f"><label>Timeout</label><select><option>5 seconds</option><option selected>10 seconds</option><option>30 seconds</option></select></div>
+      </div>
+    </div>
+
+    <div class="fs">
+      <h5>Request <span style="text-transform:none;letter-spacing:0">optional</span></h5>
+      <div id="hdrs">
+        <div class="kv"><input placeholder="Header (e.g. Authorization)"><input placeholder="Value"><button onclick="this.parentNode.remove()">✕</button></div>
+      </div>
+      <button class="link" onclick="addHdr()" style="margin-bottom:12px">+ Add header</button>
+      <div class="f"><label>Body <span>(JSON, for POST/PUT)</span></label><textarea placeholder='{"ping": true}'></textarea></div>
+    </div>
+
+    <div class="fs">
+      <h5>Health rules <span style="text-transform:none;letter-spacing:0">what counts as "healthy"</span></h5>
+      <div class="r2">
+        <div class="f"><label>Expected status code</label><input id="n-code" value="200-299"><div class="help">e.g. 200, 200-299, 200,204</div></div>
+        <div class="f"><label>Max response time (ms)</label><input id="n-ms" type="number" value="1000"><div class="help">Slower = "Degraded"</div></div>
+      </div>
+      <div class="f"><label>Response body contains <span>(optional)</span></label><input placeholder='e.g. "status":"ok"'></div>
+      <div class="f"><label>Open an incident after</label>
+        <select><option>1 failed check</option><option selected>3 consecutive failed checks</option><option>5 consecutive failed checks</option></select>
+        <div class="help">Avoids false alarms from a single blip.</div></div>
+    </div>
+    <div class="test" id="testBox"></div>
+  </div>
+  <div class="dr-f">
+    <button class="btn" onclick="testReq()">▶ Test request</button>
+    <div style="display:flex;gap:8px"><button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn pri" onclick="saveMonitor()">Create monitor</button></div>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
+const LABEL={up:'Operational',down:'Down',warn:'Degraded',paused:'Paused'};
+const pill=s=>`<span class="pill ${s}"><span class="dot ${s}"></span>${LABEL[s]}</span>`;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
+
+/* ---------- sample data ---------- */
+const M=[
+ {id:1,name:'JSONPlaceholder – Posts',url:'https://jsonplaceholder.typicode.com/posts',method:'GET',status:'up',int:'5 min',u24:100,u30:99.97,avg:182,base:180,seed:11,last:'2 min ago',contains:'"userId"',code:'200-299',ms:1000,hdr:[['Accept','application/json']],inc:[]},
+ {id:2,name:'GitHub REST API',url:'https://api.github.com/zen',method:'GET',status:'up',int:'15 min',u24:100,u30:99.99,avg:214,base:210,seed:23,last:'9 min ago',contains:'',code:'200',ms:1500,hdr:[['Authorization','Bearer ••••••••']],inc:[]},
+ {id:3,name:'Orders Service',url:'https://api.shopfront.io/orders/health',method:'GET',status:'down',int:'1 min',u24:96.8,u30:98.9,avg:0,base:390,seed:5,last:'32 sec ago',contains:'"status":"ok"',code:'200',ms:800,hdr:[['x-api-key','••••••••']],
+   inc:[{s:'Today, 15:48',e:'',d:'22m (ongoing)',c:'HTTP 503 Service Unavailable',st:'open'},{s:'Dec 12, 21:03',e:'Dec 12, 21:41',d:'38m',c:'HTTP 500',st:'resolved'},{s:'Dec 07, 11:30',e:'Dec 07, 11:36',d:'6m',c:'Connection reset',st:'resolved'}]},
+ {id:4,name:'Weather API',url:'https://api.weather.example/v1/current?city=Delhi',method:'GET',status:'warn',int:'5 min',u24:99.6,u30:99.31,avg:1240,base:1120,seed:41,last:'3 min ago',contains:'"temp"',code:'200',ms:1000,hdr:[],
+   inc:[{s:'Dec 14, 19:20',e:'Dec 14, 19:35',d:'15m',c:'Slow response (> 1000 ms)',st:'resolved'}]},
+ {id:5,name:'Webhook Receiver',url:'https://hooks.example.com/ingest',method:'POST',status:'up',int:'10 min',u24:100,u30:99.2,avg:96,base:95,seed:7,last:'6 min ago',contains:'',code:'200-299',ms:500,hdr:[['Content-Type','application/json']],
+   inc:[{s:'Dec 10, 08:00',e:'Dec 10, 08:10',d:'10m',c:'DNS lookup failed',st:'resolved'}]},
+ {id:6,name:'Company Website',url:'https://www.example.com',method:'GET',status:'up',int:'5 min',u24:100,u30:100,avg:128,base:128,seed:61,last:'1 min ago',contains:'',code:'200',ms:2000,hdr:[],inc:[]},
+ {id:7,name:'Legacy Reports API',url:'https://reports.old.example.com/v1/ping',method:'GET',status:'paused',int:'30 min',u24:0,u30:97.1,avg:0,base:600,seed:77,last:'paused 3 days ago',contains:'',code:'200',ms:3000,hdr:[],inc:[]},
+];
+const allInc=()=>M.flatMap(m=>m.inc.map(i=>({...i,m})));
+const series=(m,n=48)=>{const r=rng(m.seed);return Array.from({length:n},(_,i)=>{let v=m.base*(.78+r()*.5);if(r()>.94)v*=1.7;if(m.status==='down'&&i>=n-3)return null;return Math.round(v)})};
+
+/* ---------- charts ---------- */
+function spark(pts,color){
+  const v=pts.filter(x=>x!=null),mx=Math.max(...v),mn=Math.min(...v),W=110,H=30;
+  const p=pts.map((x,i)=>x==null?null:[i*W/(pts.length-1),H-3-((x-mn)/(mx-mn||1))*(H-6)]);
+  let d='',s=false;p.forEach(q=>{if(!q){s=false;return}d+=(s?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);s=true});
+  return `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="${color}" stroke-width="1.6"/></svg>`;
+}
+function lineChart(el,pts,opt={}){
+  const W=900,H=250,pl=44,pr=12,pt=12,pb=26,thr=opt.thr,col=opt.color||'#4f46e5';
+  const v=pts.filter(x=>x!=null),mx=Math.max(...v,thr||0)*1.15;
+  const step=(W-pl-pr)/(pts.length-1),X=i=>pl+i*step,Y=x=>H-pb-(x/mx)*(H-pt-pb);
+  let d='',s=false,last=0;pts.forEach((x,i)=>{if(x==null){s=false;return}d+=(s?'L':'M')+X(i).toFixed(1)+' '+Y(x).toFixed(1);s=true;last=i});
+  const area=d+`L${X(last)} ${H-pb}L${X(0)} ${H-pb}Z`;
+  const grid=[0,.25,.5,.75,1].map(t=>{const y=H-pb-t*(H-pt-pb);return `<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#eceef4"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="#9ca3af" font-size="11">${Math.round(mx*t)}</text>`}).join('');
+  const fails=pts.map((x,i)=>x==null?`<rect x="${X(i)-step/2}" y="${pt}" width="${step}" height="${H-pt-pb}" fill="#fdecec"/>`:'').join('');
+  const th=thr?`<line x1="${pl}" x2="${W-pr}" y1="${Y(thr)}" y2="${Y(thr)}" stroke="#d97706" stroke-dasharray="5 4"/><text x="${W-pr-4}" y="${Y(thr)-5}" text-anchor="end" fill="#d97706" font-size="11">threshold ${thr} ms</text>`:'';
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="g${opt.id||0}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${fails}${th}<path d="${area}" fill="url(#g${opt.id||0})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>
+    <text x="${pl}" y="${H-6}" fill="#9ca3af" font-size="11">${opt.l0||'24h ago'}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" fill="#9ca3af" font-size="11">now</text>
+    <line id="cx" y1="${pt}" y2="${H-pb}" stroke="#9ca3af" stroke-dasharray="3 3" style="display:none"/></svg><div class="tip"></div>`;
+  const tip=el.querySelector('.tip'),cx=el.querySelector('#cx');
+  el.onmousemove=e=>{const r=el.getBoundingClientRect(),i=Math.max(0,Math.min(pts.length-1,Math.round(((e.clientX-r.left)/r.width*W-pl)/step)));
+    cx.style.display='block';cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));
+    tip.style.display='block';tip.style.left=(X(i)/W*r.width)+'px';tip.style.top=((pts[i]==null?H/2:Y(pts[i]))/H*r.height)+'px';
+    tip.innerHTML=pts[i]==null?'<b style="color:#fca5a5">Check failed</b>':`<b>${pts[i]} ms</b>`;};
+  el.onmouseleave=()=>{tip.style.display='none';cx.style.display='none'};
+}
+
+/* ---------- router ---------- */
+let filter='all',q='',view='overview',cur=null;
+function go(v,id){
+  view=v;cur=id||null;
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='detail'?'monitors':v)));
+  ({overview,monitors,incidents,settings,detail})[v]();window.scrollTo(0,0);
+}
+function setHead(t,s){$('#title').textContent=t;$('#subtitle').textContent=s||''}
+
+/* ---------- overview ---------- */
+function overview(){
+  setHead('Overview','Health of all your APIs at a glance');
+  const act=M.filter(m=>m.status!=='paused'),upc=M.filter(m=>m.status==='up').length,dn=M.filter(m=>m.status==='down'),wn=M.filter(m=>m.status==='warn');
+  const bannerCls=dn.length?'down':wn.length?'warn':'up';
+  const bannerTxt=dn.length?`<b>${dn.length} monitor is down:</b> ${dn.map(m=>m.name).join(', ')}. An incident is open.`:wn.length?`<b>Some monitors are degraded.</b>`:`<b>All systems operational.</b>`;
+  const avgSeries=Array.from({length:48},(_,i)=>Math.round(act.filter(m=>series(m)[i]!=null).reduce((a,m,_,arr)=>a+series(m)[i]/arr.length,0)));
+  const recent=allInc().sort((a,b)=>(a.st==='open'?-1:1)).slice(0,5);
+  $('#view').innerHTML=`
+  <div class="banner ${bannerCls}"><span class="dot ${bannerCls==='up'?'up':bannerCls}"></span><span>${bannerTxt}</span></div>
+  <div class="grid4">
+    <div class="card pad kpi"><div class="l">Monitors</div><div class="v">${M.length}</div><div class="d">${upc} up · ${dn.length} down · ${wn.length} degraded · 1 paused</div></div>
+    <div class="card pad kpi"><div class="l">Overall uptime (24h)</div><div class="v">99.12%</div><div class="d r">▼ 0.7% vs yesterday</div></div>
+    <div class="card pad kpi"><div class="l">Avg response time</div><div class="v">312 ms</div><div class="d g">▼ 18 ms faster</div></div>
+    <div class="card pad kpi"><div class="l">Open incidents</div><div class="v" style="color:var(--red)">1</div><div class="d">${allInc().length} in last 30 days</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card pad"><div class="h">Average response time · all monitors <small>last 24 hours</small></div><div class="chart" id="ovc"></div></div>
+    <div class="card pad"><div class="h">Recent incidents <small style="cursor:pointer;color:var(--accent)" onclick="go('incidents')">View all →</small></div>
+      <div class="feed">${recent.map(i=>`<div class="it" onclick="go('detail',${i.m.id})"><span class="dot ${i.st==='open'?'down':'up'}" style="margin-top:5px"></span><div><b>${i.m.name}</b><small>${i.c}</small><small>${i.s} · ${i.d}</small></div></div>`).join('')}</div></div>
+  </div>
+  <div class="card"><div class="pad" style="padding-bottom:6px"><div class="h" style="margin:0">Monitors <small style="cursor:pointer;color:var(--accent)" onclick="go('monitors')">Manage →</small></div></div>${monTable(M)}</div>`;
+  lineChart($('#ovc'),avgSeries,{id:'o'});
+}
+
+/* ---------- monitors ---------- */
+function monTable(list){
+  if(!list.length)return `<div style="padding:50px;text-align:center;color:var(--muted)">No monitors match your filters.</div>`;
+  return `<table><thead><tr><th>Status</th><th>Monitor</th><th>Uptime 24h</th><th>Response (24h)</th><th>Avg</th><th>Interval</th><th>Last check</th></tr></thead><tbody>${list.map(m=>`
+   <tr class="click" onclick="go('detail',${m.id})"><td>${pill(m.status)}</td>
+   <td><div style="display:flex;gap:8px;align-items:center"><span class="method ${m.method}">${m.method}</span><span class="nm">${m.name}</span></div><div class="url">${m.url}</div></td>
+   <td>${m.status==='paused'?'—':m.u24+'%'}</td><td>${m.status==='paused'?'':spark(series(m),m.status==='down'?'#dc2626':m.status==='warn'?'#d97706':'#4f46e5')}</td>
+   <td>${m.status==='down'||m.status==='paused'?'—':m.avg+' ms'}</td><td class="mut">${m.int}</td><td class="mut">${m.last}</td></tr>`).join('')}</tbody></table>`;
+}
+function monitors(){
+  setHead('Monitors',`${M.length} endpoints being monitored`);
+  const cnt=s=>s==='all'?M.length:M.filter(m=>m.status===s).length;
+  const draw=()=>{const l=M.filter(m=>(filter==='all'||m.status===filter)&&(m.name+m.url).toLowerCase().includes(q.toLowerCase()));$('#mt').innerHTML=monTable(l)};
+  $('#view').innerHTML=`<div class="toolbar"><div class="search"><input id="sq" placeholder="Search by name or URL" value="${q}"></div>
+   <div class="chips">${['all','up','down','warn','paused'].map(s=>`<button class="chip ${filter===s?'on':''}" data-s="${s}">${s==='all'?'All':LABEL[s]} ${cnt(s)}</button>`).join('')}</div></div>
+   <div class="card" id="mt"></div>`;
+  draw();
+  $('#sq').oninput=e=>{q=e.target.value;draw()};
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{filter=c.dataset.s;monitors()});
+}
+
+/* ---------- detail ---------- */
+function detail(){
+  const m=M.find(x=>x.id===cur);setHead('Monitor details','');
+  const r=rng(m.seed+3),bad=m.status==='down',slow=m.status==='warn',pa=m.status==='paused';
+  let bars='';for(let i=0;i<90;i++){const v=r();let c='';if(bad&&i>86)c='d';else if(v>.97&&m.u30<99.95)c='d';else if(v>.93&&m.u30<99.5)c='w';bars+=`<span class="${c}" title="${c==='d'?'Downtime':c==='w'?'Degraded':'100% uptime'}"></span>`}
+  const checks=[0,1,2,3,4,5].map(i=>{const f=bad&&i<3,sl=slow&&i%2===0;return `<tr><td class="mut">${i*(parseInt(m.int)||5)+0} min ago</td><td>${f?'<span class="pill down">Failed</span>':sl?'<span class="pill warn">Slow</span>':'<span class="pill up">Passed</span>'}</td><td>${f?503:200}</td><td>${f?'—':Math.round(m.base*(.9+i*.04))+(sl?200:0)+' ms'}</td><td class="mut">${f?'Expected 200, got 503':sl?'Over '+m.ms+' ms threshold':'All rules passed'}</td></tr>`}).join('');
+  const errs=bad?[['HTTP 5xx',14],['Timeout',3],['Connection reset',1],['DNS failure',0]]:slow?[['HTTP 5xx',0],['Timeout',4],['Connection reset',0],['DNS failure',0]]:m.inc.length?[['HTTP 5xx',1],['Timeout',2],['Connection reset',0],['DNS failure',1]]:[['HTTP 5xx',0],['Timeout',0],['Connection reset',0],['DNS failure',0]];
+  const emx=Math.max(1,...errs.map(e=>e[1]));
+  const rule=(ok,t,sub)=>`<div class="rule"><span class="ic ${ok===1?'ok':ok===0?'bad':'mid'}">${ok===1?'✓':ok===0?'✕':'!'}</span><div>${t}<small>${sub}</small></div></div>`;
+  const rules=pa?'':[
+    rule(bad?0:1,`Status code is <code>${m.code}</code>`,bad?'Last result: 503':'Last result: 200'),
+    rule(bad?0:slow?2:1,`Response time under <code>${m.ms} ms</code>`,bad?'No response':'Last result: '+m.avg+' ms'),
+    m.contains?rule(bad?0:1,`Body contains <code>${m.contains.replace(/</g,'&lt;')}</code>`,bad?'No body returned':'Found in response'):'',
+    rule(m.status==='down'?0:1,`Incident opens after <code>3</code> consecutive failures`,bad?'Incident opened 22 min ago':'No active incident')].join('');
+  const inc=m.inc.length?m.inc.map(i=>`<tr><td><span class="pill ${i.st}">${i.st==='open'?'Ongoing':'Resolved'}</span></td><td>${i.c}</td><td class="mut">${i.s}</td><td class="mut">${i.e||'—'}</td><td>${i.d}</td></tr>`).join(''):`<tr><td colspan="5" style="padding:30px;text-align:center" class="mut">No incidents in the last 30 days</td></tr>`;
+  $('#view').innerHTML=`
+  <span class="back" onclick="go('monitors')">← All monitors</span>
+  <div class="dh"><div><h2>${m.name} ${pill(m.status)}</h2><div class="u"><span class="method ${m.method}">${m.method}</span><span>${m.url}</span><span>· every ${m.int}</span></div></div>
+   <div style="display:flex;gap:8px"><button class="btn" onclick="toast('Manual check triggered…')">↻ Check now</button><button class="btn" onclick="toast('${pa?'Resumed':'Paused'}')">${pa?'▶ Resume':'❚❚ Pause'}</button><button class="btn" onclick="openDrawer()">Edit</button><button class="btn danger" onclick="toast('Delete requires confirmation')">Delete</button></div></div>
+  ${bad?`<div class="banner down"><span class="dot down"></span><span><b>Ongoing incident</b> since 15:48 — Expected status 200, received 503 on the last 3 checks.</span></div>`:''}
+  <div class="grid4">
+    <div class="card pad kpi"><div class="l">Uptime · 24h</div><div class="v">${pa?'—':m.u24+'%'}</div><div class="d">30 days: ${m.u30}%</div></div>
+    <div class="card pad kpi"><div class="l">Avg response</div><div class="v">${bad||pa?'—':m.avg+' ms'}</div><div class="d">p95: ${bad||pa?'—':Math.round(m.base*1.7)+' ms'}</div></div>
+    <div class="card pad kpi"><div class="l">Checks · 24h</div><div class="v">${Math.round(1440/(parseInt(m.int)||5))}</div><div class="d">${bad?'3 failed':slow?'4 slow':'0 failed'}</div></div>
+    <div class="card pad kpi"><div class="l">Incidents · 30d</div><div class="v">${m.inc.length}</div><div class="d">${bad?'1 ongoing':'none ongoing'}</div></div>
+  </div>
+  <div class="card pad" style="margin-bottom:16px"><div class="h">Response time <span class="tabs"><button>1h</button><button class="on">24h</button><button>7d</button></span></div><div class="chart" id="dc"></div></div>
+  <div class="grid2e">
+    <div class="card pad"><div class="h">Health rules <small>what "healthy" means for this monitor</small></div>${rules||'<div class="mut">Monitor is paused.</div>'}</div>
+    <div class="card pad"><div class="h">Request configuration</div>
+      <dl class="cfg"><dt>Method</dt><dd><span class="method ${m.method}">${m.method}</span></dd><dt>URL</dt><dd style="word-break:break-all"><code>${m.url}</code></dd>
+      <dt>Headers</dt><dd>${m.hdr.length?m.hdr.map(h=>`<div><code>${h[0]}: ${h[1]}</code></div>`).join(''):'<span class="mut">none</span>'}</dd>
+      <dt>Interval</dt><dd>${m.int}</dd><dt>Timeout</dt><dd>10 seconds</dd></dl>
+      <div class="h" style="margin:20px 0 4px">Errors by type <small>24h</small></div>
+      ${errs.map(e=>`<div class="errrow"><span>${e[0]}</span><div class="bar"><b style="width:${e[1]/emx*100}%"></b></div><span>${e[1]}</span></div>`).join('')}
+    </div>
+  </div>
+  <div class="card pad" style="margin-bottom:16px"><div class="h">Uptime history <small>last 90 days · ${m.u30}%</small></div><div class="bars">${bars}</div><div class="legend"><span>90 days ago</span><span>Today</span></div></div>
+  <div class="card" style="margin-bottom:16px"><div class="pad" style="padding-bottom:10px"><div class="h" style="margin:0">Recent checks</div></div>
+    <table><thead><tr><th>When</th><th>Result</th><th>Status code</th><th>Response time</th><th>Detail</th></tr></thead><tbody>${checks}</tbody></table></div>
+  <div class="card"><div class="pad" style="padding-bottom:10px"><div class="h" style="margin:0">Incidents</div></div>
+    <table><thead><tr><th>Status</th><th>Cause</th><th>Started</th><th>Resolved</th><th>Duration</th></tr></thead><tbody>${inc}</tbody></table></div>`;
+  if(!pa)lineChart($('#dc'),series(m),{thr:m.ms,id:'d'});else $('#dc').innerHTML='<div class="mut" style="padding:90px;text-align:center">Monitoring paused — no data being collected.</div>';
+}
+
+/* ---------- incidents ---------- */
+let incF='all';
+function incidents(){
+  setHead('Incidents','Periods when a monitor failed its health rules');
+  const draw=()=>{const l=allInc().filter(i=>incF==='all'||i.st===incF);
+   $('#it').innerHTML=`<table><thead><tr><th>Status</th><th>Monitor</th><th>Cause</th><th>Started</th><th>Resolved</th><th>Duration</th></tr></thead><tbody>${l.map(i=>`<tr class="click" onclick="go('detail',${i.m.id})"><td><span class="pill ${i.st}">${i.st==='open'?'Ongoing':'Resolved'}</span></td><td class="nm">${i.m.name}</td><td>${i.c}</td><td class="mut">${i.s}</td><td class="mut">${i.e||'—'}</td><td>${i.d}</td></tr>`).join('')}</tbody></table>`};
+  $('#view').innerHTML=`<div class="toolbar"><div class="chips">${[['all','All'],['open','Ongoing'],['resolved','Resolved']].map(c=>`<button class="chip ${incF===c[0]?'on':''}" data-s="${c[0]}">${c[1]}</button>`).join('')}</div></div><div class="card" id="it"></div>`;
+  draw();document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{incF=c.dataset.s;incidents()});
+}
+
+/* ---------- settings ---------- */
+function settings(){
+  setHead('Settings','Defaults and notifications');
+  const t=(on,l,s)=>`<div class="tog"><div><b>${l}</b><div class="mut" style="font-size:12.5px">${s}</div></div><div class="sw ${on?'on':''}" onclick="this.classList.toggle('on')"></div></div>`;
+  $('#view').innerHTML=`<div class="grid2e"><div class="card pad"><div class="h">Notifications</div>
+    ${t(1,'Webhook on incident opened','POST a JSON payload when a monitor goes down')}${t(1,'Webhook on recovery','Notify when the monitor is healthy again')}${t(0,'Notify on degraded performance','Alert when response time exceeds the threshold')}
+    <div class="f" style="margin-top:12px"><label>Webhook URL</label><input style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px" placeholder="https://hooks.slack.com/services/…"></div>
+    <button class="btn pri" onclick="toast('Settings saved')">Save</button></div>
+   <div class="card pad"><div class="h">Defaults for new monitors</div>
+    <div class="f"><label>Check interval</label><select style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px"><option>5 minutes</option><option>1 minute</option></select></div>
+    <div class="f"><label>Max response time (ms)</label><input value="1000" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px"></div>
+    <div class="f"><label>Data retention</label><select style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px"><option>30 days</option><option>90 days</option></select><div class="help">Older check results are auto-deleted (MongoDB TTL index).</div></div>
+    <button class="btn pri" onclick="toast('Defaults saved')">Save</button></div></div>`;
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(){$('#ov').classList.add('show');$('#drawer').classList.add('show')}
+function closeDrawer(){$('#ov').classList.remove('show');$('#drawer').classList.remove('show');$('#testBox').style.display='none'}
+function addHdr(){const d=document.createElement('div');d.className='kv';d.innerHTML='<input placeholder="Header"><input placeholder="Value"><button onclick="this.parentNode.remove()">✕</button>';$('#hdrs').appendChild(d)}
+function validUrl(v){try{const u=new URL(v);return/^https?:$/.test(u.protocol)&&!/^(localhost|127\.|10\.|192\.168\.|0\.0\.0\.0)/.test(u.hostname)}catch{return false}}
+function testReq(){
+  const ok=validUrl($('#n-url').value.trim());$('#n-err').style.display=ok?'none':'block';
+  const b=$('#testBox');if(!ok){b.style.display='none';return}
+  b.style.display='block';b.innerHTML=`<b style="color:var(--green)">✓ Request succeeded</b> · 200 OK · 164 ms<div style="margin-top:8px">
+   <div>✓ Status 200 matches <code class="code">${$('#n-code').value}</code></div><div>✓ ${164} ms is under ${$('#n-ms').value} ms</div></div>`;
+}
+function saveMonitor(){
+  const url=$('#n-url').value.trim(),name=$('#n-name').value.trim();
+  const ok=validUrl(url);$('#n-err').style.display=ok?'none':'block';
+  if(!ok||!name){if(!name)$('#n-name').focus();return}
+  const id=M.length+1;M.push({id,name,url,method:$('#n-method').value,status:'up',int:$('#n-int').value.replace('minutes','min').replace('minute','min'),u24:100,u30:100,avg:150,base:150,seed:90+id,last:'just now',contains:'',code:$('#n-code').value,ms:+$('#n-ms').value,hdr:[],inc:[]});
+  closeDrawer();toast('Monitor created — first check running');go('detail',id);
+}
+go('overview');
+</script>
+</body>
+</html>

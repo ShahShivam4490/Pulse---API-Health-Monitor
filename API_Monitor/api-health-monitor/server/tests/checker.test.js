@@ -1,0 +1,13 @@
+jest.mock('../src/services/safeFetch',()=>({safeFetch:jest.fn()}));
+jest.mock('../src/services/urlGuard',()=>({assertPublicUrl:jest.fn(async()=>{})}));
+const {safeFetch}=require('../src/services/safeFetch');
+const {runRequest}=require('../src/services/checker');
+const cfg={url:'https://first.example/health',method:'GET',headers:[{key:'Authorization',value:'Bearer {{PULSE_TEST_SECRET}}'},{key:'x-custom',value:'{{PULSE_TEST_SECRET}}'},{key:'Accept',value:'application/json'}],timeoutMs:1000,expectedStatus:'200',needBody:false};
+const response=(status,location)=>({status,headers:new Map(location?[['location',location]]:[]),body:{cancel:jest.fn(async()=>{})}});
+beforeEach(()=>{jest.clearAllMocks();process.env.PULSE_TEST_SECRET='test-only-secret';});
+afterEach(()=>{delete process.env.PULSE_TEST_SECRET;});
+test('resolve header secrets only at the outgoing request boundary',async()=>{safeFetch.mockResolvedValue(response(200));const r=await runRequest(cfg);expect(r.statusCode).toBe(200);expect(safeFetch.mock.calls[0][1].headers.authorization).toBe('Bearer test-only-secret');expect(cfg.headers[0].value).toBe('Bearer {{PULSE_TEST_SECRET}}');});
+test('cross-origin redirects remove custom and credential headers',async()=>{safeFetch.mockResolvedValueOnce(response(302,'https://second.example/health')).mockResolvedValueOnce(response(200));await runRequest(cfg);expect(safeFetch.mock.calls[1][1].headers).toEqual({'user-agent':'PulseMonitor/1.0',accept:'application/json'});});
+test('same-origin redirects preserve required authentication',async()=>{safeFetch.mockResolvedValueOnce(response(302,'/new-health')).mockResolvedValueOnce(response(200));await runRequest(cfg);expect(safeFetch.mock.calls[1][1].headers.authorization).toBe('Bearer test-only-secret');});
+test('request bodies containing credentials are not sent across origins',async()=>{safeFetch.mockResolvedValue(response(307,'https://second.example/health'));const r=await runRequest({...cfg,method:'POST',body:'{"token":"{{PULSE_TEST_SECRET}}"}'});expect(safeFetch).toHaveBeenCalledTimes(1);expect(r.error.message).toMatch(/cross-origin/);});
+test('a missing header variable never sends a request',async()=>{delete process.env.PULSE_TEST_SECRET;const r=await runRequest(cfg);expect(safeFetch).not.toHaveBeenCalled();expect(r.error.message).toMatch(/Set PULSE_TEST_SECRET/);});

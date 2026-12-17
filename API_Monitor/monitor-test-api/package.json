@@ -1,0 +1,12 @@
+{
+  "name": "pulse-monitor-test-api", "version": "1.0.0", "private": true,
+  "description": "Standalone local practice APIs for the Pulse health monitor",
+  "type": "module", "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "pulse": "node scripts/start-pulse.js",
+    "test": "node --test",
+    "check:live": "node --env-file=.env scripts/check-live.js"
+  }
+}

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Health Monitor – UI Mockup</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2a3341; --text:#e6edf3; --muted:#8b98a9;
+    --up:#2ea043; --down:#f85149; --warn:#d29922; --accent:#58a6ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--panel)}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .logo i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#2ea043,#58a6ff);display:grid;place-items:center;font-style:normal}
+  .btn{background:var(--accent);color:#04121f;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .btn:hover{filter:brightness(1.1)}
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:20px 24px;max-width:1400px;margin:auto}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;grid-column:1/-1}
+  @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{padding:14px 16px}
+  .stat .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  .stat .v{font-size:26px;font-weight:700;margin-top:4px}
+  .stat .v small{font-size:13px;color:var(--muted);font-weight:500}
+  .list h3{padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between}
+  .mon{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+  .mon:last-child{border-bottom:0}
+  .mon:hover{background:var(--panel2)}
+  .mon.active{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .dot.up{background:var(--up);box-shadow:0 0 0 4px rgba(46,160,67,.18)}
+  .dot.down{background:var(--down);box-shadow:0 0 0 4px rgba(248,81,73,.2);animation:pulse 1.4s infinite}
+  .dot.warn{background:var(--warn);box-shadow:0 0 0 4px rgba(210,153,34,.2)}
+  @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(248,81,73,0)}}
+  .mon .n{font-weight:600}
+  .mon .u{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+  .mon .r{margin-left:auto;text-align:right}
+  .mon .r b{display:block}
+  .mon .r span{color:var(--muted);font-size:12px}
+  .detail{display:flex;flex-direction:column;gap:16px}
+  .dhead{padding:18px 20px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+  .dhead h2{font-size:20px;display:flex;align-items:center;gap:10px}
+  .badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:700;text-transform:uppercase}
+  .badge.up{background:rgba(46,160,67,.15);color:#56d364}
+  .badge.down{background:rgba(248,81,73,.15);color:#ff7b72}
+  .badge.warn{background:rgba(210,153,34,.15);color:#e3b341}
+  .meta{color:var(--muted);font-size:13px;margin-top:6px}
+  .meta code{background:var(--panel2);padding:2px 6px;border-radius:5px;color:var(--text)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{padding:14px 16px}
+  .kpi .l{color:var(--muted);font-size:12px}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+  .sec{padding:16px 20px}
+  .sec h4{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .tabs button{background:none;border:1px solid var(--border);color:var(--muted);padding:3px 10px;font-size:12px;cursor:pointer;margin-left:-1px}
+  .tabs button:first-child{border-radius:6px 0 0 6px}.tabs button:last-child{border-radius:0 6px 6px 0}
+  .tabs button.on{background:var(--panel2);color:var(--text)}
+  .bars{display:flex;gap:2px;height:34px}
+  .bars span{flex:1;border-radius:2px;background:var(--up);opacity:.9}
+  .bars span.d{background:var(--down)} .bars span.w{background:var(--warn)}
+  .bars span:hover{opacity:1;outline:1px solid #fff}
+  .legend{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px}
+  svg{width:100%;height:220px;display:block}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);font-size:13px}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  tr:last-child td{border-bottom:0}
+  .aspects{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:900px){.aspects{grid-template-columns:repeat(2,1fr)}}
+  .asp{padding:14px 16px;position:relative;border-top:3px solid var(--up)}
+  .asp.fail{border-top-color:var(--down)} .asp.warn{border-top-color:var(--warn)} .asp.na{border-top-color:var(--border)}
+  .asp .t{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;align-items:center}
+  .tag{font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--border);color:var(--muted);text-transform:none;letter-spacing:0}
+  .tag.core{color:#56d364;border-color:rgba(46,160,67,.5)}
+  .asp .v{font-size:20px;font-weight:700;margin:6px 0 2px}
+  .asp .rule{font-size:12px;color:var(--muted)}
+  .asp .res{font-size:12px;margin-top:6px;font-weight:600}
+  .res.ok{color:#56d364}.res.bad{color:#ff7b72}.res.mid{color:#e3b341}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.two{grid-template-columns:1fr}}
+  .seg{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0 10px}
+  .seg span{display:block}
+  .lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+  .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+  .errrow{display:flex;align-items:center;gap:10px;font-size:13px;margin:8px 0}
+  .errrow .bar{flex:1;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  .errrow .bar b{display:block;height:100%;background:var(--down)}
+  .errrow span:first-child{width:150px}
+  .errrow span:last-child{width:30px;text-align:right;color:var(--muted)}
+  .pill{padding:2px 8px;border-radius:5px;font-size:12px;font-weight:600}
+  .pill.ok{background:rgba(46,160,67,.15);color:#56d364}.pill.bad{background:rgba(248,81,73,.15);color:#ff7b72}
+  .intro{grid-column:1/-1;padding:14px 18px;font-size:13px;color:var(--muted);line-height:1.6}
+  .intro b{color:var(--text)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:10}
+  .modal.show{display:grid}
+  .form{width:440px;max-width:92vw;padding:22px}
+  .form h3{margin-bottom:14px}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
+  input,select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .err{color:var(--down);font-size:12px;margin-top:4px;display:none}
+  .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+  .note{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padding-bottom:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i>♥</i> API Health Monitor</div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span style="color:var(--muted);font-size:12px">Last check: <b id="clock" style="color:var(--text)">just now</b> · auto-refresh 30s</span>
+    <button class="btn" onclick="openModal()">+ Add Endpoint</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="stats">
+    <div class="card stat"><div class="l">Monitors</div><div class="v">6</div></div>
+    <div class="card stat"><div class="l">Currently Up</div><div class="v" style="color:#56d364">4 <small>/ 6</small></div></div>
+    <div class="card stat"><div class="l">Open Incidents</div><div class="v" style="color:#ff7b72">1</div></div>
+    <div class="card stat"><div class="l">Avg Response (24h)</div><div class="v">312 <small>ms</small></div></div>
+  </div>
+
+  <div class="card intro">
+    <b>How "health" is defined:</b> on every interval the backend sends an HTTP request to each endpoint and judges it on
+    <b>5 core aspects</b> — <b>Availability</b> (did it answer with the expected status?), <b>Performance</b> (response time vs threshold),
+    <b>Errors</b> (timeouts, DNS, 4xx/5xx), <b>Uptime history</b> (% of successful checks over time) and <b>Incidents</b> (grouped consecutive failures).
+    <span class="tag core">CORE</span> items are the MVP; <span class="tag">STRETCH</span> items are optional extras (content check, SSL expiry, timing breakdown).
+  </div>
+
+  <aside class="card list">
+    <h3><span>Endpoints</span><span id="count">6</span></h3>
+    <div id="monitors"></div>
+  </aside>
+
+  <main class="detail" id="detail"></main>
+
+  <div class="note">UI mockup with sample data · real app: React + Recharts, data from Express/MongoDB</div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <form class="card form" onsubmit="return submitForm(event)">
+    <h3>Add API Endpoint</h3>
+    <label>Name</label><input id="f-name" placeholder="Payments API" required>
+    <label>URL</label><input id="f-url" placeholder="https://api.example.com/health" required>
+    <div class="err" id="f-err">Enter a valid http(s) URL. Private/localhost addresses are blocked.</div>
+    <div class="row">
+      <div><label>Method</label><select><option>GET</option><option>HEAD</option><option>POST</option></select></div>
+      <div><label>Expected status</label><input value="200" type="number"></div>
+    </div>
+    <div class="row">
+      <div><label>Check every</label><select><option>1 minute</option><option selected>5 minutes</option><option>15 minutes</option></select></div>
+      <div><label>Timeout (ms)</label><input value="5000" type="number"></div>
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn">Save Monitor</button></div>
+  </form>
+</div>
+
+<script>
+// ---------- sample data ----------
+function rng(seed){return function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}}
+const monitors=[
+  {id:1,name:'Auth Service',url:'https://api.acme.io/auth/health',status:'up',uptime:99.98,rt:142,interval:'1 min',base:140,seed:11,incidents:[
+    {s:'Dec 09, 02:14',e:'Dec 09, 02:19',d:'5m',c:'Timeout (>5000ms)',st:'resolved'}]},
+  {id:2,name:'Payments API',url:'https://pay.acme.io/v2/status',status:'down',uptime:97.42,rt:0,interval:'1 min',base:380,seed:5,incidents:[
+    {s:'Dec 15, 15:48',e:'—',d:'ongoing (22m)',c:'HTTP 503 Service Unavailable',st:'open'},
+    {s:'Dec 12, 21:03',e:'Dec 12, 21:41',d:'38m',c:'HTTP 500',st:'resolved'},
+    {s:'Dec 07, 11:30',e:'Dec 07, 11:36',d:'6m',c:'ECONNRESET',st:'resolved'}]},
+  {id:3,name:'Users API',url:'https://api.acme.io/users/ping',status:'up',uptime:99.91,rt:210,interval:'5 min',base:210,seed:23,incidents:[
+    {s:'Dec 10, 08:00',e:'Dec 10, 08:10',d:'10m',c:'DNS lookup failed',st:'resolved'}]},
+  {id:4,name:'Search Service',url:'https://search.acme.io/health',status:'warn',uptime:99.31,rt:1240,interval:'5 min',base:1100,seed:41,incidents:[
+    {s:'Dec 14, 19:20',e:'Dec 14, 19:35',d:'15m',c:'Slow response (>1000ms)',st:'resolved'}]},
+  {id:5,name:'Public Website',url:'https://www.acme.io',status:'up',uptime:100,rt:95,interval:'5 min',base:95,seed:7,incidents:[]},
+  {id:6,name:'GitHub API',url:'https://api.github.com',status:'up',uptime:99.99,rt:188,interval:'15 min',base:190,seed:61,incidents:[]},
+];
+let selected=2;
+
+// ---------- sidebar ----------
+function renderList(){
+  document.getElementById('monitors').innerHTML=monitors.map(m=>`
+    <div class="mon ${m.id===selected?'active':''}" onclick="select(${m.id})">
+      <span class="dot ${m.status}"></span>
+      <div><div class="n">${m.name}</div><div class="u">${m.url}</div></div>
+      <div class="r"><b>${m.status==='down'?'—':m.rt+' ms'}</b><span>${m.uptime}%</span></div>
+    </div>`).join('');
+  document.getElementById('count').textContent=monitors.length;
+}
+function select(id){selected=id;renderList();renderDetail()}
+
+// ---------- detail ----------
+function renderDetail(){
+  const m=monitors.find(x=>x.id===selected), r=rng(m.seed);
+  const label={up:'Operational',down:'Down',warn:'Degraded'}[m.status];
+  // 90 days uptime bars
+  let bars='';
+  for(let i=0;i<90;i++){
+    const v=r(); let c='';
+    if(m.status==='down'&&i>86) c='d'; else if(v>0.97&&m.uptime<99.95) c='d'; else if(v>0.93&&m.uptime<99.5) c='w';
+    bars+=`<span class="${c}" title="Day ${i+1}: ${c==='d'?'incident':c==='w'?'degraded':'100% up'}"></span>`;
+  }
+  // response time series (48 pts)
+  const pts=[];for(let i=0;i<48;i++){let v=m.base*(0.75+r()*0.6);if(r()>0.93)v*=1.8;pts.push(v)}
+  if(m.status==='down'){pts[45]=pts[46]=pts[47]=null}
+  const W=800,H=220,pad=30,max=Math.max(...pts.filter(Boolean))*1.15;
+  const x=i=>pad+i*(W-pad*1.5)/(pts.length-1), y=v=>H-pad-(v/max)*(H-pad*1.6);
+  let path='',started=false,area='';
+  pts.forEach((v,i)=>{if(v==null){started=false;return}path+=(started?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);started=true});
+  const lastOk=pts.filter(v=>v!=null).length-1;
+  area=path+`L${x(lastOk).toFixed(1)} ${H-pad}L${x(0)} ${H-pad}Z`;
+  const grid=[0,.25,.5,.75,1].map(t=>{const yy=H-pad-t*(H-pad*1.6);return `<line x1="${pad}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#2a3341" stroke-dasharray="3 4"/><text x="0" y="${yy+4}" fill="#8b98a9" font-size="10">${Math.round(max*t)}</text>`}).join('');
+  const downZone=m.status==='down'?`<rect x="${x(44.5)}" y="${pad/2}" width="${W-x(44.5)}" height="${H-pad*1.5}" fill="rgba(248,81,73,.12)"/><text x="${x(44.8)}" y="${pad/2+14}" fill="#ff7b72" font-size="11">outage</text>`:'';
+  const col=m.status==='down'?'#58a6ff':m.status==='warn'?'#e3b341':'#58a6ff';
+
+  // ---- health aspects (derived per monitor) ----
+  const down=m.status==='down', slow=m.status==='warn';
+  const errRate=down?(100-m.uptime).toFixed(2):(100-m.uptime).toFixed(2);
+  const lastErr=down?'HTTP 503':m.incidents.length?m.incidents[0].c:'none';
+  const certDays=[62,18,45,9,71,33][m.id-1]||40;
+  const asp=(cls,title,tag,val,rule,res,rc)=>`<div class="card asp ${cls}"><div class="t"><span>${title}</span><span class="tag ${tag==='CORE'?'core':''}">${tag}</span></div>
+      <div class="v">${val}</div><div class="rule">${rule}</div><div class="res ${rc}">${res}</div></div>`;
+  const aspects=[
+    asp(down?'fail':'','1 · Availability','CORE',down?'HTTP 503':'HTTP 200','Rule: status code == expected (200)',down?'✕ FAIL – unexpected status':'✓ PASS','' + (down?'bad':'ok')),
+    asp(down?'fail':slow?'warn':'','2 · Performance','CORE',down?'—':m.rt+' ms','Rule: response time < 1000 ms',down?'✕ no response':slow?'▲ SLOW – over threshold':'✓ PASS',down?'bad':slow?'mid':'ok'),
+    asp(down?'fail':'','3 · Errors','CORE',errRate+'%','Rule: timeout / DNS / 4xx / 5xx counted · last: '+lastErr,down?'✕ errors in last 3 checks':'✓ error rate low',down?'bad':'ok'),
+    asp(m.uptime<99?'warn':'','4 · Uptime','CORE',m.uptime+'%','Rule: successful checks ÷ total checks (30d)',m.uptime>=99.9?'✓ meets 99.9% target':'▲ below 99.9% target',m.uptime>=99.9?'ok':'mid'),
+    asp(down?'fail':m.incidents.length?'warn':'','5 · Incidents','CORE',m.incidents.length+(down?' (1 open)':''),'Rule: open after 3 consecutive failures, close on 1st success',down?'✕ incident open':'✓ none open',down?'bad':'ok'),
+    asp(down?'fail':'','6 · Content check','STRETCH',down?'no body':'"status":"ok"','Rule: JSON field status == "ok"',down?'✕ FAIL':'✓ PASS',down?'bad':'ok'),
+    asp(certDays<14?'warn':'','7 · SSL certificate','STRETCH',certDays+' days','Rule: warn if expires in < 14 days',certDays<14?'▲ renew soon':'✓ valid',certDays<14?'mid':'ok'),
+    asp('na','8 · Timing breakdown','STRETCH','DNS·TCP·TLS·TTFB','Where time is spent (see chart below)','ℹ informational','')
+  ].join('');
+
+  // ---- latency breakdown ----
+  const t=down?[0,0,0,0,0]:[0.08,0.1,0.22,0.5,0.1].map(p=>Math.round(p*m.rt));
+  const tcol=['#a371f7','#58a6ff','#39c5cf','#2ea043','#d29922'],tname=['DNS lookup','TCP connect','TLS handshake','Wait (TTFB)','Download'];
+  const tot=t.reduce((a,b)=>a+b,0)||1;
+  const seg=down?`<span style="width:100%;background:var(--panel2)"></span>`:t.map((v,i)=>`<span style="width:${v/tot*100}%;background:${tcol[i]}" title="${tname[i]}: ${v} ms"></span>`).join('');
+  const lg=tname.map((n,i)=>`<span><i style="background:${tcol[i]}"></i>${n} ${down?'—':t[i]+' ms'}</span>`).join('');
+
+  // ---- error breakdown ----
+  const errs=down?[['HTTP 5xx',14],['Timeout',3],['DNS failure',0],['Connection reset',1]]
+    :slow?[['HTTP 5xx',0],['Timeout',4],['DNS failure',0],['Connection reset',0]]
+    :m.incidents.length?[['HTTP 5xx',1],['Timeout',2],['DNS failure',1],['Connection reset',0]]
+    :[['HTTP 5xx',0],['Timeout',0],['DNS failure',0],['Connection reset',0]];
+  const emax=Math.max(1,...errs.map(e=>e[1]));
+  const errHtml=errs.map(e=>`<div class="errrow"><span>${e[0]}</span><div class="bar"><b style="width:${e[1]/emax*100}%"></b></div><span>${e[1]}</span></div>`).join('');
+
+  // ---- recent checks log ----
+  const log=[0,1,2,3,4].map(i=>{
+    const bad=down&&i<3, sl=slow&&i===1;
+    const mins=[ '0m','1m','2m','3m','4m'][i];
+    return `<tr><td>${mins} ago</td><td><span class="pill ${bad?'bad':'ok'}">${bad?'DOWN':'UP'}</span></td><td>${bad?503:200}</td><td>${bad?'—':Math.round(m.base*(0.9+i*0.05))+(sl?400:0)+' ms'}</td><td style="color:var(--muted)">${bad?'Service Unavailable':sl?'Slow response':'OK'}</td></tr>`}).join('');
+
+  const inc=m.incidents.length?m.incidents.map(i=>`<tr>
+      <td><span class="badge ${i.st==='open'?'down':'up'}">${i.st}</span></td>
+      <td>${i.s}</td><td>${i.e}</td><td>${i.d}</td><td>${i.c}</td></tr>`).join('')
+    :`<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:22px">No incidents in the last 30 days 🎉</td></tr>`;
+
+  document.getElementById('detail').innerHTML=`
+    <div class="card dhead">
+      <div>
+        <h2>${m.name} <span class="badge ${m.status}">${label}</span></h2>
+        <div class="meta"><code>GET</code> ${m.url} · every ${m.interval} · expects <code>200</code></div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn ghost">Pause</button><button class="btn ghost">Edit</button><button class="btn ghost" style="color:var(--down)">Delete</button></div>
+    </div>
+    <div class="aspects">${aspects}</div>
+    <div class="card sec">
+      <h4><span>Response time</span><span class="tabs"><button>1h</button><button class="on">24h</button><button>7d</button></span></h4>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        ${grid}${downZone}
+        <path d="${area}" fill="url(#g)"/>
+        <path d="${path}" fill="none" stroke="${col}" stroke-width="2"/>
+        <text x="${W-60}" y="${H-8}" fill="#8b98a9" font-size="10">now</text>
+        <text x="${pad}" y="${H-8}" fill="#8b98a9" font-size="10">24h ago</text>
+      </svg>
+    </div>
+    <div class="two">
+      <div class="card sec">
+        <h4><span>Latency breakdown (last check)</span><span class="tag">STRETCH</span></h4>
+        <div class="seg">${seg}</div><div class="lg">${lg}</div>
+      </div>
+      <div class="card sec">
+        <h4><span>Errors by type (24h)</span><span class="tag core">CORE</span></h4>
+        ${errHtml}
+      </div>
+    </div>
+    <div class="card sec">
+      <h4><span>Recent checks (raw data stored per check)</span></h4>
+      <table><thead><tr><th>When</th><th>Result</th><th>Status code</th><th>Response time</th><th>Detail</th></tr></thead><tbody>${log}</tbody></table>
+    </div>
+    <div class="card sec">
+      <h4><span>Uptime history · 90 days</span><span style="color:var(--text);text-transform:none">${m.uptime}%</span></h4>
+      <div class="bars">${bars}</div>
+      <div class="legend"><span>90 days ago</span><span>Today</span></div>
+    </div>
+    <div class="card sec">
+      <h4><span>Incidents</span></h4>
+      <table><thead><tr><th>Status</th><th>Started</th><th>Resolved</th><th>Duration</th><th>Cause</th></tr></thead><tbody>${inc}</tbody></table>
+    </div>`;
+}
+
+// ---------- modal / validation demo ----------
+function openModal(){document.getElementById('modal').classList.add('show')}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function submitForm(e){
+  e.preventDefault();
+  const v=document.getElementById('f-url').value.trim(), err=document.getElementById('f-err');
+  let ok=true;
+  try{const u=new URL(v);ok=/^https?:$/.test(u.protocol)&&!/^(localhost|127\.|10\.|192\.168\.)/.test(u.hostname)}catch{ok=false}
+  err.style.display=ok?'none':'block';
+  if(ok){
+    const n=document.getElementById('f-name').value;
+    monitors.push({id:monitors.length+1,name:n,url:v,status:'up',uptime:100,rt:150,interval:'5 min',base:150,seed:99+monitors.length,incidents:[]});
+    closeModal();select(monitors.length);e.target.reset();
+  }
+  return false;
+}
+renderList();renderDetail();
+</script>
+</body>
+</html>

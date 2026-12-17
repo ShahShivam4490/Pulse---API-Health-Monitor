@@ -1,0 +1,11 @@
+const { parseStatusSpec, statusMatches, evaluate } = require('../src/services/evaluator');
+const rules={expectedStatus:'200-299',maxResponseMs:1000,bodyContains:'"ok":true'};
+const response={statusCode:200,responseTimeMs:100,body:'{"ok":true}',error:null};
+test.each(['','199-100','600','200-600','200;204','foo','20','200-'])('reject invalid status rule %s',spec=>expect(parseStatusSpec(spec)).toBeNull());
+test('accept a mixture of exact codes and ranges',()=>{expect(statusMatches(204,'200,204,300-399')).toBe(true);expect(statusMatches(302,'200,204,300-399')).toBe(true);expect(statusMatches(500,'200,204,300-399')).toBe(false);});
+test('all rules must pass',()=>expect(evaluate(response,rules).status).toBe('up'));
+test('slow response is degraded but still reachable',()=>expect(evaluate({...response,responseTimeMs:1001},rules)).toMatchObject({status:'degraded',errorType:null}));
+test('a boundary response time is healthy',()=>expect(evaluate({...response,responseTimeMs:1000},rules).status).toBe('up'));
+test('unexpected status takes priority over speed',()=>expect(evaluate({...response,statusCode:503,responseTimeMs:3000},rules)).toMatchObject({status:'down',errorType:'http_5xx'}));
+test('missing content takes priority over speed',()=>expect(evaluate({...response,body:'{}',responseTimeMs:3000},rules)).toMatchObject({status:'down',errorType:'content'}));
+test('network errors leave rules unevaluated',()=>expect(evaluate({...response,error:{type:'timeout',message:'Timed out'}},rules)).toMatchObject({status:'down',errorType:'timeout',checks:[{passed:false},{passed:null},{passed:null}]}));

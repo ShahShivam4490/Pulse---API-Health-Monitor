@@ -1,0 +1,12 @@
+$kind: http-request
+name: 'Working API'
+order: 1000
+method: GET
+url: '{{base_url}}/api/healthy'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));
+      pm.test('Expected content', () => pm.expect(pm.response.json().status).to.eql('ok'));
+      pm.test('No cached response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));
