@@ -1,9 +1,23 @@
+
+# Dependencies
 node_modules/
+
+# Build files
 client/dist/
+
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# Local data and cache
 .data/
 .cache/
+
+# Test results
 coverage/
 test-results/
+
+# macOS files
+__MACOSX/
+.DS_Store
